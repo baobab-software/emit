@@ -118,7 +118,7 @@ yarn start:dev
 
 The application and Prisma read the root `.env`. Shell variables take precedence. Set `NODE_ENV` to `development`, `test`, or `production`. `PORT` defaults to `3000` and accepts integers from 1 to 65535. The application requires both connection URLs:
 
-- `DATABASE_URL` uses `postgresql://` or `postgres://` and includes a database name.
+- `DATABASE_URL` uses `postgresql://` or `postgres://` and includes a database name. For PostgreSQL over a Unix socket, use a URL such as `postgresql:///emit?host=/var/run/postgresql`.
 - `REDIS_URL` uses `redis://` or `rediss://` and accepts an optional numeric database index.
 
 The development Compose file reads its own `infrastructure/dev/.env` to configure the PostgreSQL and Redis services. The checked-in examples agree on credentials, database name, and ports. If you change the service settings, update the root URLs to match. Percent-encode reserved characters in credentials and keep actual credentials in environment files or a secret store. The example credentials are for local development.

@@ -55,22 +55,21 @@ function validateConnectionUrl(
   if (
     typeof value === 'string' &&
     !/[\s#]/.test(value) &&
-    /^\w+:\/\/[^/]/.test(value)
+    /^\w+:\/\//.test(value)
   ) {
     const url = URL.parse(value);
-    if (
-      url &&
-      protocols.includes(url.protocol) &&
-      url.hostname &&
-      url.port !== '0'
-    ) {
+    if (url && protocols.includes(url.protocol) && url.port !== '0') {
+      const socketDirectory = url.searchParams.getAll('host').at(-1);
+      const hasSocketHost = isPostgres && socketDirectory?.startsWith('/');
+
       try {
         // The drivers decode credentials and database names before connecting.
         decodeURIComponent(value);
         if (
-          isPostgres
+          (url.hostname || hasSocketHost) &&
+          (isPostgres
             ? url.pathname.length > 1
-            : /^(?:\/\d*)?$/.test(url.pathname)
+            : /^(?:\/\d*)?$/.test(url.pathname))
         ) {
           return value;
         }
@@ -83,7 +82,7 @@ function validateConnectionUrl(
   throw new EnvironmentError(
     variable,
     isPostgres
-      ? 'must be a postgres:// or postgresql:// URL with a host and database'
+      ? 'must be a postgres:// or postgresql:// URL with a database and a hostname or Unix socket directory in the host parameter'
       : 'must be a redis:// or rediss:// URL with a host and optional numeric database',
   );
 }
