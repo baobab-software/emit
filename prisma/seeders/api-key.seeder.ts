@@ -11,10 +11,7 @@ function hashApiKey(apiKey: string): string {
   return createHash('sha256').update(apiKey).digest('hex');
 }
 
-export const seedApiKey = async (
-  prisma: PrismaClient,
-  projectId: string,
-): Promise<any> => {
+export const seedApiKey = async (prisma: PrismaClient, projectId: string) => {
   return prisma.apiKey.upsert({
     where: {
       id: 'seed_api_key_dev',
@@ -33,5 +30,3 @@ export const seedApiKey = async (
     },
   });
 };
-
-export const developmentApiKey = DEVELOPMENT_API_KEY;

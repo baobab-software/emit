@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { Environment } from '../config/environment';
+import { DependencyConnectionError } from './dependency-connection.error';
 import { PrismaClient } from '../generated/prisma/client';
 
 @Injectable()
@@ -15,12 +17,10 @@ export class PrismaService
 {
   private readonly logger = new Logger(PrismaService.name);
 
-  constructor(configService: ConfigService) {
-    const connectionString = configService.get<string>('DATABASE_URL');
-
-    if (!connectionString) {
-      throw new Error('DATABASE_URL is not defined');
-    }
+  constructor(configService: ConfigService<Environment>) {
+    const connectionString = configService.getOrThrow('DATABASE_URL', {
+      infer: true,
+    });
 
     const adapter = new PrismaPg({
       connectionString,
@@ -39,13 +39,16 @@ export class PrismaService
       await this.$queryRaw`SELECT 1`;
 
       this.logger.log('PostgreSQL connected');
-    } catch (error) {
-      this.logger.error('Unable to connect to PostgreSQL');
-      throw error;
+    } catch {
+      throw new DependencyConnectionError('PostgreSQL');
     }
   }
 
   async onModuleDestroy() {
-    await this.$disconnect();
+    try {
+      await this.$disconnect();
+    } catch {
+      this.logger.warn('PostgreSQL did not disconnect cleanly');
+    }
   }
 }

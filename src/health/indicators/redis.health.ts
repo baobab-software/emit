@@ -14,15 +14,15 @@ export class RedisHealthIndicator {
     return this.healthIndicatorService
       .check(key)
       .attempt(async () => {
-        const response = await this.redisService.client.ping();
-
-        if (response !== 'PONG') {
-          throw new Error(`Unexpected Redis response: ${String(response)}`);
+        try {
+          if ((await this.redisService.client.ping()) !== 'PONG') {
+            throw new Error();
+          }
+        } catch {
+          throw new Error('Redis health check failed');
         }
 
-        return {
-          type: 'redis',
-        };
+        return { type: 'redis' };
       })
       .withTimeout(1_500);
   }
