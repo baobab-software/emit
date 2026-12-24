@@ -1,5 +1,4 @@
 name: emit-dev
-version: 0.0.1
 
 services:
   postgres:
@@ -8,7 +7,7 @@ services:
     restart: unless-stopped
 
     ports:
-      - '${POSTGRES_PORT}:5432'
+      - '127.0.0.1:${POSTGRES_PORT}:5432'
 
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -22,7 +21,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}',
+          'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
         ]
       interval: 10s
       timeout: 5s
@@ -34,7 +33,7 @@ services:
     restart: unless-stopped
 
     ports:
-      - '${REDIS_PORT}:6379'
+      - '127.0.0.1:${REDIS_PORT}:6379'
 
     volumes:
       - redis_data:/data

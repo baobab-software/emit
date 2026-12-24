@@ -3,9 +3,13 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../src/generated/prisma/client';
-import { developmentApiKey, seedApiKey } from './seeders/api-key.seeder';
+import { seedApiKey } from './seeders/api-key.seeder';
 import { seedProject } from './seeders/project.seeder';
 import { seedUser } from './seeders/user.seeder';
+
+if (process.env.NODE_ENV !== 'development') {
+  throw new Error('Database seeding requires NODE_ENV=development');
+}
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -37,17 +41,14 @@ async function main() {
   console.log(`✓ API Key: ${apiKey.name}`);
 
   console.log('');
-  console.log('Development API key:');
-  console.log(developmentApiKey);
-
-  console.log('');
   console.log('✅ Emit database seeded successfully.');
 }
 
 main()
-  .catch((error) => {
-    console.error('❌ Failed to seed database');
-    console.error(error);
+  .catch(() => {
+    console.error(
+      'Failed to seed the development database. Check DATABASE_URL and apply pending migrations.',
+    );
 
     process.exitCode = 1;
   })

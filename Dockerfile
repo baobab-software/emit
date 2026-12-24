@@ -1,7 +1,7 @@
 # -----------------------------------------------------
 # Base
 # -----------------------------------------------------
-FROM node:24-alpine AS base
+FROM node:24.15.0-alpine AS base
 
 WORKDIR /app
 
@@ -13,9 +13,9 @@ RUN corepack enable
 # -----------------------------------------------------
 FROM base AS dependencies
 
-COPY package.json yarn.lock ./
+COPY package.json yarn.lock .yarnrc.yml ./
 
-RUN yarn install --frozen-lockfile
+RUN yarn install --immutable
 
 
 # -----------------------------------------------------
@@ -47,25 +47,26 @@ RUN yarn build
 
 
 # -----------------------------------------------------
+# Production dependencies
+# -----------------------------------------------------
+FROM dependencies AS production-dependencies
+
+RUN yarn workspaces focus --production
+
+
+# -----------------------------------------------------
 # Production
 # -----------------------------------------------------
-FROM node:24-alpine AS production
-
-WORKDIR /app
+FROM base AS production
 
 ENV NODE_ENV=production
 
-RUN corepack enable
-
-COPY package.json yarn.lock ./
-
-RUN yarn install --frozen-lockfile --production=true \
-    && yarn cache clean
-
+COPY package.json ./
+COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 
 EXPOSE 3000
 
 USER node
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]

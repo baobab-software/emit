@@ -95,41 +95,33 @@ This is a target design, not the current runtime topology. The existing code is 
 
 ## Development setup
 
-This is a provisional setup for the current foundation, not a production installation guide. A clean-clone build and deployment are release gates in [#45](https://github.com/baobab-software/emit/issues/45) and [#46](https://github.com/baobab-software/emit/issues/46).
-
-Prerequisites: Node.js 24, Yarn (the repository contains a Yarn lockfile), Docker and Docker Compose.
+Use Node.js 24 (the checkout pins 24.15.0 in `.nvmrc`), Yarn 4.18.1 via Corepack, and Docker with the Compose plugin.
 
 ```bash
 git clone https://github.com/baobab-software/emit.git
 cd emit
+# With nvm installed
+nvm install
+nvm use
+corepack enable
+yarn install --immutable
 
 cp .env.example .env
 cp infrastructure/dev/.env.example infrastructure/dev/.env
-
-yarn install
 yarn docker:dev:up
-```
-
-Configure the root `.env` to match the development database credentials and ports. The current Redis module expects a URL; add it explicitly until the examples are aligned:
-
-```dotenv
-NODE_ENV=development
-PORT=3000
-DATABASE_URL=postgresql://emit:emit@localhost:5432/emit
-REDIS_URL=redis://localhost:6379
-```
-
-The database URL is illustrative; match the values in your local infrastructure environment file. Do not use example credentials outside local development.
-
-The current Prisma configuration uses a nonstandard filename. Until [#45](https://github.com/baobab-software/emit/issues/45) is resolved, explicitly pass the configuration path:
-
-```bash
-yarn prisma generate --config prisma7.config.ts
-yarn prisma migrate dev --config prisma7.config.ts
+yarn db:generate
+yarn db:migrate
 yarn start:dev
 ```
 
-Do not run demo seeding in production. Bootstrap and credential hygiene are tracked in [#47](https://github.com/baobab-software/emit/issues/47).
+### Environment
+
+The application and Prisma read the root `.env`. Shell variables take precedence. Set `NODE_ENV` to `development`, `test`, or `production`. `PORT` defaults to `3000` and accepts integers from 1 to 65535. The application requires both connection URLs:
+
+- `DATABASE_URL` uses `postgresql://` or `postgres://` and includes a database name. For PostgreSQL over a Unix socket, use a URL such as `postgresql:///emit?host=/var/run/postgresql`.
+- `REDIS_URL` uses `redis://` or `rediss://` and accepts an optional numeric database index.
+
+The development Compose file reads its own `infrastructure/dev/.env` to configure the PostgreSQL and Redis services. The checked-in examples agree on credentials, database name, and ports. If you change the service settings, update the root URLs to match. Percent-encode reserved characters in credentials and keep actual credentials in environment files or a secret store. The example credentials are for local development.
 
 ### Health checks
 
@@ -140,21 +132,36 @@ Do not run demo seeding in production. Bootstrap and credential hygiene are trac
 | `GET /health/live` | Application liveness |
 
 ```bash
-curl http://localhost:3000/health/ready
+curl -fsS http://localhost:3000/health
+curl -fsS http://localhost:3000/health/ready
+curl -fsS http://localhost:3000/health/live
 ```
 
 ### Development commands
 
 | Command | Purpose |
 | --- | --- |
-| `yarn build` | Compile application |
-| `yarn test` | Unit tests |
-| `yarn test:e2e` | End-to-end tests; requires configured dependencies |
-| `yarn test:cov` | Test coverage |
-| `yarn lint` | Lint with automatic fixes |
-| `yarn docker:dev:down` | Stop development infrastructure |
+| `yarn build` | Generate Prisma Client and compile the application |
+| `yarn start:prod` | Run the compiled server after building |
+| `yarn typecheck` | Check TypeScript types |
+| `yarn lint` / `yarn lint:fix` | Check lint or apply fixes |
+| `yarn format:check` / `yarn format` | Check formatting or apply it |
+| `yarn test` | Run unit tests |
+| `yarn test:e2e` | Run health integration tests against configured development services |
+| `yarn db:migrate` | Apply migrations in a development database |
+| `yarn db:deploy` | Apply committed migrations in production or a disposable test database |
+| `yarn db:seed` | Load the demo data with `NODE_ENV=development` |
+| `yarn db:studio` | Inspect the configured database with Prisma Studio |
+| `yarn docker:dev:down` | Stop development services and retain their volumes |
 
-Existing tests are scaffold-level; meaningful integration tests and non-mutating CI checks are tracked in [#48](https://github.com/baobab-software/emit/issues/48). Swagger is planned, not currently advertised as available.
+Run `db:migrate` against a local development database. Prisma may offer a reset when it detects migration drift. Decline it for any database with data you need to keep. The integration tests require PostgreSQL and Redis and use the URLs from your environment. Use a disposable development database when verifying migrations.
+
+### Troubleshooting
+
+- **Corepack or Yarn version mismatch** — Run `node --version` and `yarn --version` in the checkout. Switch to Node 24 and enable Corepack so it picks up the pinned Yarn release.
+- **Invalid environment configuration** — Check the named variable in `.env` and in your shell. Environment errors identify the field without printing its value.
+- **PostgreSQL or Redis connection failure** — Check that `yarn docker:dev:up` completed and that both URLs match the service settings. If a local port is already in use, change the corresponding published port and connection URL together.
+- **Prisma cannot connect or migrate** — Check `DATABASE_URL` and verify that the configured database and credentials match the PostgreSQL service. PostgreSQL initializes its credentials when it creates its data volume.
 
 ## Repository structure
 
@@ -162,11 +169,11 @@ Existing tests are scaffold-level; meaningful integration tests and non-mutating
 emit/
 ├── infrastructure/     # Development and production Compose files
 ├── prisma/             # Schema, migrations and seeders
-├── scripts/            # Deployment-related placeholders
 ├── src/
+│   ├── config/        # Typed environment validation
 │   ├── database/       # Prisma and Redis integration
 │   └── health/         # Health endpoints and indicators
-├── test/               # End-to-end test scaffold
+├── test/               # Health integration tests
 ├── Dockerfile
 └── package.json
 ```

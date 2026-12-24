@@ -6,6 +6,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import Redis from 'ioredis';
+import { DependencyConnectionError } from './dependency-connection.error';
 import { REDIS_CLIENT } from './redis.constants';
 
 @Injectable()
@@ -15,7 +16,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(REDIS_CLIENT)
     private readonly redis: Redis,
-  ) {}
+  ) {
+    this.redis.on('error', () => {
+      this.logger.warn(
+        'Redis connection error. Check REDIS_URL and service availability.',
+      );
+    });
+  }
 
   async onModuleInit() {
     this.logger.log('Connecting to Redis...');
@@ -30,18 +37,21 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       }
 
       this.logger.log('Redis connected');
-    } catch (error) {
-      this.logger.error('Unable to connect to Redis');
-
+    } catch {
       this.redis.disconnect();
-
-      throw error;
+      throw new DependencyConnectionError('Redis');
     }
   }
 
   async onModuleDestroy() {
-    if (this.redis.status !== 'end') {
-      await this.redis.quit();
+    try {
+      if (this.redis.status === 'ready') {
+        await this.redis.quit();
+      }
+    } catch {
+      this.logger.warn('Redis did not acknowledge shutdown');
+    } finally {
+      this.redis.disconnect();
     }
   }
 

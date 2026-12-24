@@ -14,11 +14,13 @@ export class PrismaHealthIndicator {
     return this.healthIndicatorService
       .check(key)
       .attempt(async () => {
-        await this.prisma.$queryRaw`SELECT 1`;
+        try {
+          await this.prisma.$queryRaw`SELECT 1`;
+        } catch {
+          throw new Error('PostgreSQL health check failed');
+        }
 
-        return {
-          type: 'postgresql',
-        };
+        return { type: 'postgresql' };
       })
       .withTimeout(1_500);
   }
