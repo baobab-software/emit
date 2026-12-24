@@ -190,13 +190,11 @@ Release numbers are planning targets, not published versions. The [development r
 
 ## Contributing
 
-Development happens through GitHub issues and pull requests. Start with the [roadmap](https://github.com/baobab-software/emit/issues/36), discuss proposed changes before large refactors, and include tests and documentation for behavioral changes.
-
-Contribution and licensing policies are being established in [#44](https://github.com/baobab-software/emit/issues/44). Until a license is adopted, public repository visibility does not grant general permission to reuse the source.
+See the [contribution guide](CONTRIBUTING.md) for development and review workflows and the [Code of Conduct](CODE_OF_CONDUCT.md) for participation expectations. Track changes in the [changelog](CHANGELOG.md) and release readiness in the [v0.1.0 checklist](docs/release-v0.1.0.md).
 
 ## Security
 
-Do not include credentials, recipient data, notification payloads or exploitable security details in public issues. Use GitHub's private vulnerability reporting if enabled, or contact a maintainer privately for a secure reporting channel. A formal security policy is planned as part of the foundation release.
+Use the [security policy](SECURITY.md) to report vulnerabilities privately.
 
 ## License
 
