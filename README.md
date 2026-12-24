@@ -2,556 +2,206 @@
 
 # Emit
 
-**Developer-first notification infrastructure for modern applications.**
+**One event. Every channel.**
 
-Emit is a standalone notification engine for sending, managing, routing, and tracking multi-channel notifications across email, SMS, push, and in-app messaging from a single platform.
+Developer-first notification infrastructure, designed for self-hosting.
 
-<br />
+[![NestJS](https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Status](https://img.shields.io/badge/status-early%20development-orange)](https://github.com/baobab-software/emit/issues/36)
 
-![NestJS](https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
-![BullMQ](https://img.shields.io/badge/BullMQ-Queueing-black)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[Roadmap](https://github.com/baobab-software/emit/issues/36) · [Issues](https://github.com/baobab-software/emit/issues) · [Releases](https://github.com/baobab-software/emit/releases)
 
 </div>
 
----
+> **Development status:** Emit is currently a public, pre-release infrastructure foundation. Notification delivery, authentication, workers and SDKs are not implemented yet. It is not ready for production use. Open-source licensing is pending maintainer approval in [#44](https://github.com/baobab-software/emit/issues/44).
 
-## About Emit
+## What is Emit?
 
-Modern applications generate many events:
+Emit aims to let applications publish business events without coupling application code to email, SMS, push or in-app delivery providers. It will manage routing, templates, preferences, asynchronous delivery and delivery history through one event-first API.
 
-- Orders are placed
-- Payments succeed or fail
-- Accounts are created
-- Passwords are reset
-- Tickets are assigned
-- Security alerts are triggered
-- Subscriptions expire
+The design is self-hosted first: operators control their data, infrastructure and provider credentials. The core will not require a hosted account, paid entitlements or mandatory external telemetry.
 
-Emit provides a centralized notification infrastructure layer that allows applications to emit events while Emit handles the notification delivery lifecycle.
+## Current capabilities
 
-```text
-Application
-    │
-    ▼
-   Emit
-    │
-    ├── Resolve Event
-    ├── Resolve Recipient
-    ├── Apply Routing Rules
-    ├── Check Preferences
-    ├── Render Template
-    ├── Queue Notification
-    └── Track Delivery
-          │
-          ├── Email
-          ├── SMS
-          ├── Push
-          └── In-App
-```
+| Capability | Status |
+| --- | --- |
+| NestJS application and TypeScript setup | Present |
+| PostgreSQL and Prisma schema | Present |
+| Redis connection lifecycle | Present |
+| Liveness and readiness endpoints | Present |
+| Local PostgreSQL and Redis Compose services | Present; hardening pending |
+| Projects and API-key models | Schema only |
+| Authentication and event ingestion | Planned |
+| BullMQ processing and delivery tracking | Planned |
+| Email, SMS, push and in-app channels | Planned |
+| Dashboard, Node SDK and webhooks | Planned |
 
-The goal is simple:
+Presence indicates source implementation, not a verified production deployment. See the [foundation backlog](https://github.com/baobab-software/emit/issues/36) for reproducibility and security work.
 
-> **One event. Every channel.**
+## Intended API
 
----
-
-## Core Features
-
-Emit is being designed around the following capabilities:
-
-- Event-driven notification delivery
-- Multi-channel notifications
-- Email
-- SMS
-- Push notifications
-- In-app notifications
-- Notification templates
-- Recipient management
-- Notification preferences
-- Event routing
-- Background processing
-- Automatic retries
-- Delivery tracking
-- Notification history
-- Webhooks
-- API key authentication
-- Project environments
-- Scheduling
-- Notification workflows
-- Analytics
-- Developer SDKs
-
----
-
-## Architecture
-
-Emit uses an event-first architecture.
-
-Applications should not need to know how a notification is delivered.
-
-Instead of:
-
-```ts
-await sendEmail();
-await sendSms();
-await sendPush();
-```
-
-applications emit an event:
-
-```ts
-await emit.publish('order.completed', {
-  recipientId: 'usr_123',
-  data: {
-    orderNumber: 'TA-1024',
-  },
-});
-```
-
-Emit determines how that event should be delivered.
-
-```text
-order.completed
-       │
-       ▼
-Notification Engine
-       │
-       ├── EMAIL
-       ├── PUSH
-       └── IN_APP
-```
-
----
-
-## Tech Stack
-
-### Backend
-
-- NestJS
-- TypeScript
-
-### Database
-
-- PostgreSQL
-- Prisma
-
-### Queues
-
-- Redis
-- BullMQ
-
-### Infrastructure
-
-- Docker
-- Docker Compose
-
-### API
-
-- REST
-- OpenAPI / Swagger
-
-### Observability
-
-Planned:
-
-- Structured logging
-- OpenTelemetry
-- Sentry
-- Queue metrics
-- Provider health monitoring
-
----
-
-## Project Structure
-
-The project is intended to evolve into the following structure:
-
-```text
-emit/
-├── apps/
-│   ├── api/
-│   ├── worker/
-│   └── web/
-│
-├── packages/
-│   ├── database/
-│   ├── contracts/
-│   ├── config/
-│   ├── providers/
-│   └── sdk/
-│
-├── docker/
-├── docs/
-└── README.md
-```
-
-The initial implementation may remain inside a single NestJS application while the core architecture is established.
-
----
-
-## Core Domains
-
-```text
-src/
-├── auth/
-├── projects/
-├── api-keys/
-├── events/
-├── notifications/
-├── recipients/
-├── templates/
-├── preferences/
-├── providers/
-│   ├── email/
-│   ├── sms/
-│   ├── push/
-│   └── in-app/
-├── queues/
-├── webhooks/
-├── analytics/
-└── health/
-```
-
----
-
-## Notification Lifecycle
-
-A typical Emit notification follows this lifecycle:
-
-```text
-Event Received
-      │
-      ▼
-Event Validated
-      │
-      ▼
-Recipient Resolved
-      │
-      ▼
-Routing Rules Evaluated
-      │
-      ▼
-Preferences Checked
-      │
-      ▼
-Template Rendered
-      │
-      ▼
-Notification Queued
-      │
-      ▼
-Worker Processes Job
-      │
-      ▼
-Provider Sends Notification
-      │
-      ▼
-Delivery Recorded
-```
-
----
-
-## Notification Statuses
-
-Notifications can transition through states such as:
-
-```text
-PENDING
-QUEUED
-PROCESSING
-SENT
-DELIVERED
-FAILED
-READ
-```
-
-Channel-specific implementations may support additional delivery states.
-
----
-
-## Example Event
+The following illustrates the planned API contract; the endpoint is **not available yet**.
 
 ```http
 POST /v1/events
-Authorization: Bearer <API_KEY>
+Authorization: Bearer <EMIT_API_KEY>
 Content-Type: application/json
+Idempotency-Key: invoice-1024-paid
 ```
 
 ```json
 {
-  "event": "order.completed",
-  "recipient": {
-    "email": "customer@example.com"
-  },
+  "event": "invoice.paid",
+  "recipientId": "customer_123",
   "data": {
-    "orderNumber": "TA-1024",
-    "total": 1299
+    "invoiceNumber": "INV-1024",
+    "amount": 1500
   }
 }
 ```
 
-Emit can then resolve the configured notification channels:
+The intended response will acknowledge accepted work, not claim that a provider has delivered the notification.
 
-```text
-order.completed
-├── EMAIL
-├── PUSH
-└── IN_APP
+## Target architecture
+
+```mermaid
+flowchart TD
+    A[Client application] --> B[Emit REST API]
+    B --> C[Authentication and validation]
+    C --> D[Event and notification core]
+    D --> E[(PostgreSQL and transactional outbox)]
+    E --> F[Outbox relay]
+    F --> G[Redis / BullMQ]
+    G --> H[Delivery workers]
+    H --> I[Email adapter]
+    H --> J[SMS adapter]
+    H --> K[Push adapter]
+    H --> L[In-app channel]
+    H --> E
 ```
 
----
+This is a target design, not the current runtime topology. The existing code is a single NestJS application. The proposed API/worker separation and workspace boundaries are tracked in [#49](https://github.com/baobab-software/emit/issues/49).
 
-## Provider Architecture
+### Design principles
 
-Notification providers are isolated behind provider interfaces.
+- **Event first:** applications describe what happened; Emit determines how to notify recipients.
+- **Provider agnostic:** provider SDKs stay behind channel interfaces.
+- **Durable processing:** transactional outbox, bounded retries, idempotency and explicit delivery states. Processing is at least once; external exactly-once delivery is not guaranteed.
+- **Secure by design:** project and environment isolation, credential protection, safe template rendering and redacted logs.
+- **Self-hosted first:** PostgreSQL, Redis, independently scalable workers and opt-in telemetry.
+- **Small core:** no billing platform or general workflow runtime in the active scope.
 
-For example:
+## Development setup
 
-```ts
-interface EmailProvider {
-  send(input: SendEmailInput): Promise<SendResult>;
-}
-```
+This is a provisional setup for the current foundation, not a production installation guide. A clean-clone build and deployment are release gates in [#45](https://github.com/baobab-software/emit/issues/45) and [#46](https://github.com/baobab-software/emit/issues/46).
 
-This allows Emit to support multiple providers without coupling the core notification engine to a specific vendor.
-
-Possible email providers include:
-
-```text
-EmailProvider
-├── Resend
-├── AWS SES
-├── SendGrid
-└── Mailgun
-```
-
-The same pattern will be used for SMS, push, and other channels.
-
----
-
-## Queue Architecture
-
-Notifications should be processed asynchronously.
-
-```text
-Emit API
-   │
-   ▼
-BullMQ
-   │
-   ▼
-Redis
-   │
-   ▼
-Notification Worker
-   │
-   ├── Email Provider
-   ├── SMS Provider
-   ├── Push Provider
-   └── In-App Provider
-```
-
-This provides:
-
-- Background processing
-- Retry support
-- Backoff strategies
-- Failure recovery
-- Improved API response times
-- Independent worker scaling
-
----
-
-## MVP Scope
-
-The first production-ready version of Emit will focus on:
-
-```text
-Foundation
-   ↓
-Events
-   ↓
-Notification Engine
-   ↓
-BullMQ Workers
-   ↓
-Email Delivery
-   ↓
-Templates
-   ↓
-Recipients
-   ↓
-Basic Dashboard
-```
-
-The MVP objective is:
-
-> An application emits an event, Emit reliably delivers the correct notification, and the complete delivery lifecycle is recorded.
-
----
-
-## Project Setup
-
-Install dependencies:
+Prerequisites: Node.js 24, Yarn (the repository contains a Yarn lockfile), Docker and Docker Compose.
 
 ```bash
+git clone https://github.com/baobab-software/emit.git
+cd emit
+
+cp .env.example .env
+cp infrastructure/dev/.env.example infrastructure/dev/.env
+
 yarn install
+yarn docker:dev:up
 ```
 
----
+Configure the root `.env` to match the development database credentials and ports. The current Redis module expects a URL; add it explicitly until the examples are aligned:
 
-## Environment Variables
-
-Create a `.env` file based on the project environment configuration.
-
-Example:
-
-```env
+```dotenv
 NODE_ENV=development
-
 PORT=3000
-
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/emit
-
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-RESEND_API_KEY=
-
-JWT_SECRET=
+DATABASE_URL=postgresql://emit:emit@localhost:5432/emit
+REDIS_URL=redis://localhost:6379
 ```
 
-Do not commit production secrets to source control.
+The database URL is illustrative; match the values in your local infrastructure environment file. Do not use example credentials outside local development.
 
----
-
-## Running the Project
-
-### Development
+The current Prisma configuration uses a nonstandard filename. Until [#45](https://github.com/baobab-software/emit/issues/45) is resolved, explicitly pass the configuration path:
 
 ```bash
+yarn prisma generate --config prisma7.config.ts
+yarn prisma migrate dev --config prisma7.config.ts
 yarn start:dev
 ```
 
-### Standard
+Do not run demo seeding in production. Bootstrap and credential hygiene are tracked in [#47](https://github.com/baobab-software/emit/issues/47).
+
+### Health checks
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | PostgreSQL and Redis dependency health |
+| `GET /health/ready` | Dependency readiness |
+| `GET /health/live` | Application liveness |
 
 ```bash
-yarn start
+curl http://localhost:3000/health/ready
 ```
 
-### Production
+### Development commands
 
-```bash
-yarn start:prod
-```
+| Command | Purpose |
+| --- | --- |
+| `yarn build` | Compile application |
+| `yarn test` | Unit tests |
+| `yarn test:e2e` | End-to-end tests; requires configured dependencies |
+| `yarn test:cov` | Test coverage |
+| `yarn lint` | Lint with automatic fixes |
+| `yarn docker:dev:down` | Stop development infrastructure |
 
----
+Existing tests are scaffold-level; meaningful integration tests and non-mutating CI checks are tracked in [#48](https://github.com/baobab-software/emit/issues/48). Swagger is planned, not currently advertised as available.
 
-## Testing
-
-### Unit Tests
-
-```bash
-yarn test
-```
-
-### End-to-End Tests
-
-```bash
-yarn test:e2e
-```
-
-### Test Coverage
-
-```bash
-yarn test:cov
-```
-
----
-
-## API Documentation
-
-When the application is running locally, API documentation will be available through Swagger.
-
-Example:
+## Repository structure
 
 ```text
-http://localhost:3000/docs
+emit/
+├── infrastructure/     # Development and production Compose files
+├── prisma/             # Schema, migrations and seeders
+├── scripts/            # Deployment-related placeholders
+├── src/
+│   ├── database/       # Prisma and Redis integration
+│   └── health/         # Health endpoints and indicators
+├── test/               # End-to-end test scaffold
+├── Dockerfile
+└── package.json
 ```
 
----
+## Planned releases
 
-## Health Check
+| Target | Scope |
+| --- | --- |
+| v0.1.0 | Open-source foundation, configuration, Docker, CI and governance |
+| v0.2.0 | Identity, projects, API keys and environment isolation |
+| v0.3.0 | Event ingestion, recipients, durable queue handoff and lifecycle |
+| v0.4.0 | SMTP and Resend email delivery, provider credentials and callbacks |
+| v0.5.0 | Templates, basic routing and preferences |
+| v0.6.0 | SMS and push notifications |
+| v0.7.0 | In-app notifications |
+| v0.8.0 | Management dashboard |
+| v0.9.0 | Node SDK, webhooks, scheduling, examples and release artifacts |
+| v1.0.0 | Stable API, privacy, security, operational readiness and pilot validation |
 
-Emit exposes a health endpoint for infrastructure monitoring.
+Release numbers are planning targets, not published versions. The [development roadmap](https://github.com/baobab-software/emit/issues/36) links the implementation issues and acceptance gates. Advanced conditional routing is deferred beyond the first stable release. General workflow orchestration, additional language SDKs and SaaS billing are not committed deliverables.
 
-```http
-GET /health
-```
+## Contributing
 
-Example response:
+Development happens through GitHub issues and pull requests. Start with the [roadmap](https://github.com/baobab-software/emit/issues/36), discuss proposed changes before large refactors, and include tests and documentation for behavioral changes.
 
-```json
-{
-  "status": "ok"
-}
-```
+Contribution and licensing policies are being established in [#44](https://github.com/baobab-software/emit/issues/44). Until a license is adopted, public repository visibility does not grant general permission to reuse the source.
 
-Future health checks will include:
+## Security
 
-- PostgreSQL
-- Redis
-- Queue workers
-- Notification providers
-
----
-
-## Design Principles
-
-Emit is being built around a few core principles.
-
-### Event First
-
-Applications emit business events rather than directly invoking individual notification providers.
-
-### Provider Agnostic
-
-The core notification engine should not depend on Resend, Twilio, Firebase, or any other single provider.
-
-### Asynchronous by Default
-
-External notification delivery should happen through background workers rather than blocking application requests.
-
-### Reliable Delivery
-
-Retries, idempotency, failure tracking, and dead-letter handling should be built into the platform.
-
-### Developer Experience
-
-Emit should remain easy to integrate through a simple API and lightweight SDKs.
-
----
-
-## Status
-
-Emit is currently under active development.
-
-The initial focus is the core notification infrastructure, email delivery, queue processing, templates, and recipient management.
-
----
-
-## Author
-
-**Kabelo Moobi**
-
-Software Engineer
-
----
+Do not include credentials, recipient data, notification payloads or exploitable security details in public issues. Use GitHub's private vulnerability reporting if enabled, or contact a maintainer privately for a secure reporting channel. A formal security policy is planned as part of the foundation release.
 
 ## License
 
-License information will be defined as the project approaches its first public release.
+No open-source license has been adopted yet. Apache-2.0 is proposed in [#44](https://github.com/baobab-software/emit/issues/44), subject to maintainer approval. The current package metadata is `UNLICENSED`.
+
+---
+
+Maintained by [Baobab Software](https://github.com/baobab-software).
